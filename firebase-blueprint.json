@@ -1,0 +1,221 @@
+{
+  "entities": {
+    "Administrator": {
+      "title": "Administrator",
+      "description": "Authorized platform administrator account. Credentials are strictly server-side.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "ADMIN", "VERIFICATION_OFFICER"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "mustChangePassword": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fullName", "email", "role", "status", "mustChangePassword", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Registered customer profile with unique email and verified phone number.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 24, "pattern": "^\\+?[0-9\\s\\-]{8,24}$" },
+        "nationality": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "idNumber": { "type": "string", "maxLength": 64 },
+        "emailVerified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fullName", "email", "phone", "nationality", "emailVerified", "status", "createdAt"]
+    },
+    "CustomerSession": {
+      "title": "CustomerSession",
+      "description": "Server-managed customer session token metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "customerId", "expiresAt", "createdAt"]
+    },
+    "VehicleCategory": {
+      "title": "VehicleCategory",
+      "description": "Vehicle fleet category metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "description": { "type": "string", "maxLength": 400 }
+      },
+      "required": ["id", "name", "slug"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Rental vehicle record linked to a category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "make": { "type": "string", "maxLength": 60 },
+        "model": { "type": "string", "maxLength": 60 },
+        "year": { "type": "number" },
+        "plateNumber": { "type": "string", "maxLength": 24 },
+        "dailyRateKes": { "type": "number" },
+        "seats": { "type": "number" },
+        "transmission": { "type": "string", "enum": ["Automatic", "Manual"] },
+        "fuelType": { "type": "string", "enum": ["Petrol", "Diesel", "Hybrid"] },
+        "availabilityStatus": { "type": "string", "enum": ["AVAILABLE", "BOOKED", "MAINTENANCE"] },
+        "primaryImageUrl": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 1000 }
+      },
+      "required": ["id", "categoryId", "name", "dailyRateKes", "seats", "transmission", "fuelType", "availabilityStatus"]
+    },
+    "VehicleImage": {
+      "title": "VehicleImage",
+      "description": "Gallery image record linked to a vehicle.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "caption": { "type": "string", "maxLength": 200 },
+        "isPrimary": { "type": "boolean" }
+      },
+      "required": ["id", "vehicleId", "imageUrl", "isPrimary"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Customer vehicle reservation record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reference": { "type": "string", "maxLength": 32, "pattern": "^GRC-[A-Z0-9]+$" },
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pickupDate": { "type": "string", "maxLength": 16 },
+        "returnDate": { "type": "string", "maxLength": 16 },
+        "days": { "type": "number" },
+        "dailyRateKes": { "type": "number" },
+        "totalAmountKes": { "type": "number" },
+        "status": { "type": "string", "enum": ["AWAITING_PAYMENT", "PAYMENT_SUBMITTED", "CONFIRMED", "REJECTED", "CANCELLED", "COMPLETED"] },
+        "receiptNumber": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "reference", "customerId", "vehicleId", "pickupDate", "returnDate", "days", "dailyRateKes", "totalAmountKes", "status", "createdAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Direct M-Pesa Till 8198458 payment submission.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookingId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tillNumber": { "type": "string", "enum": ["8198458"] },
+        "mpesaCode": { "type": "string", "minLength": 8, "maxLength": 16, "pattern": "^[A-Z0-9]{8,16}$" },
+        "amountSubmittedKes": { "type": "number" },
+        "mpesaPhone": { "type": "string", "minLength": 9, "maxLength": 20 },
+        "status": { "type": "string", "enum": ["PENDING_VERIFICATION", "VERIFIED", "REJECTED"] },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "bookingId", "customerId", "tillNumber", "mpesaCode", "amountSubmittedKes", "mpesaPhone", "status", "submittedAt"]
+    },
+    "PaymentVerification": {
+      "title": "PaymentVerification",
+      "description": "Administrator verification decision linked to a payment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paymentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookingId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "decision": { "type": "string", "enum": ["VERIFIED", "REJECTED"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "verifiedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "paymentId", "bookingId", "adminId", "decision", "verifiedAt"]
+    },
+    "WebsiteSetting": {
+      "title": "WebsiteSetting",
+      "description": "Public company configuration including official M-Pesa Till 8198458.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "maxLength": 120 },
+        "mpesaTillNumber": { "type": "string", "enum": ["8198458"] },
+        "supportEmail": { "type": "string", "format": "email", "maxLength": 180 },
+        "supportPhone": { "type": "string", "maxLength": 32 },
+        "officeAddress": { "type": "string", "maxLength": 240 }
+      },
+      "required": ["id", "companyName", "mpesaTillNumber"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Recipient-scoped booking and payment notification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientRole": { "type": "string", "enum": ["CUSTOMER", "ADMIN"] },
+        "title": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "recipientId", "recipientRole", "title", "message", "isRead", "createdAt"]
+    },
+    "PasswordReset": {
+      "title": "PasswordReset",
+      "description": "Server-managed expiring password reset token.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "accountType": { "type": "string", "enum": ["CUSTOMER", "ADMIN"] },
+        "accountId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "used": { "type": "boolean" }
+      },
+      "required": ["id", "accountType", "accountId", "expiresAt", "used"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable security and administrative action audit trail.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorRole": { "type": "string", "enum": ["ADMIN", "CUSTOMER", "SYSTEM"] },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 120 },
+        "entityType": { "type": "string", "maxLength": 64 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorRole", "action", "entityType", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/administrators/{adminId}": { "schema": { "$ref": "#/entities/Administrator" }, "description": "Administrator accounts (server/admin only)." },
+    "/customers/{customerId}": { "schema": { "$ref": "#/entities/Customer" }, "description": "Customer PII profiles isolated per owner or admin." },
+    "/customer_sessions/{sessionId}": { "schema": { "$ref": "#/entities/CustomerSession" }, "description": "Server-only session metadata." },
+    "/vehicle_categories/{categoryId}": { "schema": { "$ref": "#/entities/VehicleCategory" }, "description": "Publicly readable vehicle categories." },
+    "/vehicles/{vehicleId}": { "schema": { "$ref": "#/entities/Vehicle" }, "description": "Publicly readable fleet catalog." },
+    "/vehicle_images/{imageId}": { "schema": { "$ref": "#/entities/VehicleImage" }, "description": "Publicly readable vehicle gallery images." },
+    "/bookings/{bookingId}": { "schema": { "$ref": "#/entities/Booking" }, "description": "Customer reservations scoped to owner or admin." },
+    "/payments/{paymentId}": { "schema": { "$ref": "#/entities/Payment" }, "description": "M-Pesa Till 8198458 payments scoped to owner or admin." },
+    "/payment_verifications/{verificationId}": { "schema": { "$ref": "#/entities/PaymentVerification" }, "description": "Admin-only payment verification records." },
+    "/website_settings/{settingId}": { "schema": { "$ref": "#/entities/WebsiteSetting" }, "description": "Public company configuration." },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "Recipient-scoped notifications." },
+    "/password_resets/{resetId}": { "schema": { "$ref": "#/entities/PasswordReset" }, "description": "Server-only password reset tokens." },
+    "/audit_logs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Admin-only immutable audit trail." }
+  }
+}

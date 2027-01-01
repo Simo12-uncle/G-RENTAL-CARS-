@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: g-rental-cars-limited
+    runtime: node
+    plan: starter
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: EMAIL_FROM
+        value: bookingsgrentalcars@gmail.com
+      - key: EMAIL_FROM_NAME
+        value: G Rental Cars Limited
+      - key: MAILTRAP_API_TOKEN
+        sync: false
+      - key: MAILTRAP_INBOX_ID
+        sync: false
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: grental-data
+      mountPath: /var/data
+      sizeGB: 1

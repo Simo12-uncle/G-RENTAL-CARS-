@@ -1,0 +1,6 @@
+{
+  "name": "G Rental Cars Limited",
+  "description": "Executive car rental booking platform in Kenya with mandatory customer registration, direct M-Pesa Till (8198458) payments, and administrator payment verification.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

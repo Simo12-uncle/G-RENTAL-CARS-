@@ -1,0 +1,315 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/administrators/$(request.auth.uid))
+        && get(/databases/$(database)/documents/administrators/$(request.auth.uid)).data.status == 'ACTIVE';
+    }
+
+    function isOwner(ownerId) {
+      return isVerifiedUser() && request.auth.uid == ownerId;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['id', 'fullName', 'email', 'phone', 'nationality', 'emailVerified', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'fullName', 'email', 'phone', 'nationality', 'idNumber', 'emailVerified', 'status', 'createdAt'])
+        && isValidId(data.id)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 180
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 24
+        && data.nationality is string && data.nationality.size() >= 2 && data.nationality.size() <= 80
+        && (!('idNumber' in data) || (data.idNumber is string && data.idNumber.size() <= 64))
+        && data.emailVerified is bool
+        && data.status in ['ACTIVE', 'SUSPENDED']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVehicleCategory(data) {
+      return data.keys().hasAll(['id', 'name', 'slug'])
+        && data.keys().hasOnly(['id', 'name', 'slug', 'description'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9\\-]+$')
+        && (!('description' in data) || (data.description is string && data.description.size() <= 400));
+    }
+
+    function isValidVehicle(data) {
+      return data.keys().hasAll(['id', 'categoryId', 'name', 'dailyRateKes', 'seats', 'transmission', 'fuelType', 'availabilityStatus'])
+        && data.keys().hasOnly(['id', 'categoryId', 'name', 'make', 'model', 'year', 'plateNumber', 'dailyRateKes', 'seats', 'transmission', 'fuelType', 'availabilityStatus', 'primaryImageUrl', 'description'])
+        && isValidId(data.id)
+        && isValidId(data.categoryId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.dailyRateKes is number && data.dailyRateKes > 0
+        && data.seats is number && data.seats >= 1 && data.seats <= 30
+        && data.transmission in ['Automatic', 'Manual']
+        && data.fuelType in ['Petrol', 'Diesel', 'Hybrid']
+        && data.availabilityStatus in ['AVAILABLE', 'BOOKED', 'MAINTENANCE']
+        && (!('make' in data) || (data.make is string && data.make.size() <= 60))
+        && (!('model' in data) || (data.model is string && data.model.size() <= 60))
+        && (!('year' in data) || (data.year is number && data.year >= 1990 && data.year <= 2035))
+        && (!('plateNumber' in data) || (data.plateNumber is string && data.plateNumber.size() <= 24))
+        && (!('primaryImageUrl' in data) || (data.primaryImageUrl is string && data.primaryImageUrl.size() <= 500))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 1000));
+    }
+
+    function isValidVehicleImage(data) {
+      return data.keys().hasAll(['id', 'vehicleId', 'imageUrl', 'isPrimary'])
+        && data.keys().hasOnly(['id', 'vehicleId', 'imageUrl', 'caption', 'isPrimary'])
+        && isValidId(data.id)
+        && isValidId(data.vehicleId)
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && (!('caption' in data) || (data.caption is string && data.caption.size() <= 200))
+        && data.isPrimary is bool;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['id', 'reference', 'customerId', 'vehicleId', 'pickupDate', 'returnDate', 'days', 'dailyRateKes', 'totalAmountKes', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'reference', 'customerId', 'vehicleId', 'pickupDate', 'returnDate', 'days', 'dailyRateKes', 'totalAmountKes', 'status', 'receiptNumber', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.customerId)
+        && isValidId(data.vehicleId)
+        && data.reference is string && data.reference.size() <= 32 && data.reference.matches('^GRC-[A-Z0-9]+$')
+        && data.pickupDate is string && data.pickupDate.size() <= 16
+        && data.returnDate is string && data.returnDate.size() <= 16
+        && data.days is number && data.days >= 1 && data.days <= 365
+        && data.dailyRateKes is number && data.dailyRateKes > 0
+        && data.totalAmountKes is number && data.totalAmountKes > 0
+        && data.status in ['AWAITING_PAYMENT', 'PAYMENT_SUBMITTED', 'CONFIRMED', 'REJECTED', 'CANCELLED', 'COMPLETED']
+        && (!('receiptNumber' in data) || (data.receiptNumber is string && data.receiptNumber.size() <= 40))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['id', 'bookingId', 'customerId', 'tillNumber', 'mpesaCode', 'amountSubmittedKes', 'mpesaPhone', 'status', 'submittedAt'])
+        && data.keys().hasOnly(['id', 'bookingId', 'customerId', 'tillNumber', 'mpesaCode', 'amountSubmittedKes', 'mpesaPhone', 'status', 'submittedAt'])
+        && isValidId(data.id)
+        && isValidId(data.bookingId)
+        && isValidId(data.customerId)
+        && data.tillNumber == '8198458'
+        && data.mpesaCode is string && data.mpesaCode.size() >= 8 && data.mpesaCode.size() <= 16 && data.mpesaCode.matches('^[A-Z0-9]{8,16}$')
+        && data.amountSubmittedKes is number && data.amountSubmittedKes > 0
+        && data.mpesaPhone is string && data.mpesaPhone.size() >= 9 && data.mpesaPhone.size() <= 20
+        && data.status in ['PENDING_VERIFICATION', 'VERIFIED', 'REJECTED']
+        && data.submittedAt is timestamp;
+    }
+
+    function isValidPaymentVerification(data) {
+      return data.keys().hasAll(['id', 'paymentId', 'bookingId', 'adminId', 'decision', 'verifiedAt'])
+        && data.keys().hasOnly(['id', 'paymentId', 'bookingId', 'adminId', 'decision', 'notes', 'verifiedAt'])
+        && isValidId(data.id)
+        && isValidId(data.paymentId)
+        && isValidId(data.bookingId)
+        && isValidId(data.adminId)
+        && data.decision in ['VERIFIED', 'REJECTED']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.verifiedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'recipientId', 'recipientRole', 'title', 'message', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['id', 'recipientId', 'recipientRole', 'title', 'message', 'isRead', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.recipientId)
+        && data.recipientRole in ['CUSTOMER', 'ADMIN']
+        && data.title is string && data.title.size() <= 160
+        && data.message is string && data.message.size() <= 1000
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSetting(data) {
+      return data.keys().hasAll(['id', 'companyName', 'mpesaTillNumber'])
+        && data.keys().hasOnly(['id', 'companyName', 'mpesaTillNumber', 'supportEmail', 'supportPhone', 'officeAddress'])
+        && isValidId(data.id)
+        && data.companyName is string && data.companyName.size() <= 120
+        && data.mpesaTillNumber == '8198458'
+        && (!('supportEmail' in data) || (data.supportEmail is string && data.supportEmail.size() <= 180))
+        && (!('supportPhone' in data) || (data.supportPhone is string && data.supportPhone.size() <= 32))
+        && (!('officeAddress' in data) || (data.officeAddress is string && data.officeAddress.size() <= 240));
+    }
+
+    // 1. Administrators: strictly isolated to verified active admins
+    match /administrators/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // 2. Customers: PII strictly isolated to owner or admin
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && (isOwner(customerId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.id == request.auth.uid);
+      allow create: if isValidId(customerId)
+        && isOwner(customerId)
+        && isValidCustomer(incoming())
+        && incoming().id == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().status == 'ACTIVE'
+        && incoming().emailVerified == false;
+      allow update: if isValidId(customerId)
+        && isValidCustomer(incoming())
+        && (
+          isAdmin() ||
+          (isOwner(customerId)
+            && incoming().id == existing().id
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'nationality', 'idNumber']))
+        );
+      allow delete: if false;
+    }
+
+    // 3. Customer Sessions: server-managed only
+    match /customer_sessions/{sessionId} {
+      allow read, write: if false;
+    }
+
+    // 4. Vehicle Categories: public catalog read, admin write
+    match /vehicle_categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isValidId(categoryId) && isAdmin() && isValidVehicleCategory(incoming());
+      allow update: if isValidId(categoryId) && isAdmin() && isValidVehicleCategory(incoming());
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // 5. Vehicles: public catalog read, admin write
+    match /vehicles/{vehicleId} {
+      allow get: if isValidId(vehicleId);
+      allow list: if true;
+      allow create: if isValidId(vehicleId) && isAdmin() && isValidVehicle(incoming())
+        && exists(/databases/$(database)/documents/vehicle_categories/$(incoming().categoryId));
+      allow update: if isValidId(vehicleId) && isAdmin() && isValidVehicle(incoming());
+      allow delete: if isValidId(vehicleId) && isAdmin();
+    }
+
+    // 6. Vehicle Images: public catalog read, admin write
+    match /vehicle_images/{imageId} {
+      allow get: if isValidId(imageId);
+      allow list: if true;
+      allow create, update: if isValidId(imageId) && isAdmin() && isValidVehicleImage(incoming());
+      allow delete: if isValidId(imageId) && isAdmin();
+    }
+
+    // 7. Bookings: owner or admin read, customer creates AWAITING_PAYMENT only
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (isOwner(existing().customerId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.customerId == request.auth.uid);
+      allow create: if isValidId(bookingId)
+        && isVerifiedUser()
+        && isValidBooking(incoming())
+        && incoming().customerId == request.auth.uid
+        && incoming().status == 'AWAITING_PAYMENT'
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/vehicles/$(incoming().vehicleId));
+      allow update: if isValidId(bookingId)
+        && isValidBooking(incoming())
+        && (
+          isAdmin() ||
+          (isOwner(existing().customerId)
+            && incoming().customerId == existing().customerId
+            && incoming().createdAt == existing().createdAt
+            && existing().status == 'AWAITING_PAYMENT'
+            && incoming().status == 'CANCELLED'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status']))
+        );
+      allow delete: if false;
+    }
+
+    // 8. Payments: M-Pesa Till 8198458 only, manual admin verification required
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (isOwner(existing().customerId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.customerId == request.auth.uid);
+      allow create: if isValidId(paymentId)
+        && isVerifiedUser()
+        && isValidPayment(incoming())
+        && incoming().customerId == request.auth.uid
+        && incoming().tillNumber == '8198458'
+        && incoming().status == 'PENDING_VERIFICATION'
+        && incoming().submittedAt == request.time
+        && exists(/databases/$(database)/documents/bookings/$(incoming().bookingId))
+        && get(/databases/$(database)/documents/bookings/$(incoming().bookingId)).data.customerId == request.auth.uid;
+      allow update: if isValidId(paymentId) && isAdmin() && isValidPayment(incoming());
+      allow delete: if false;
+    }
+
+    // 9. Payment Verifications: admin-only immutable decisions
+    match /payment_verifications/{verificationId} {
+      allow get: if isValidId(verificationId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(verificationId)
+        && isAdmin()
+        && isValidPaymentVerification(incoming())
+        && incoming().adminId == request.auth.uid
+        && incoming().verifiedAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 10. Website Settings: public read, admin write
+    match /website_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create, update: if isValidId(settingId) && isAdmin() && isValidSetting(incoming());
+      allow delete: if false;
+    }
+
+    // 11. Notifications: recipient or admin read only
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isOwner(existing().recipientId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.recipientId == request.auth.uid);
+      allow create: if isValidId(notificationId)
+        && isAdmin()
+        && isValidNotification(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(notificationId)
+        && isValidNotification(incoming())
+        && isOwner(existing().recipientId)
+        && incoming().recipientId == existing().recipientId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+      allow delete: if false;
+    }
+
+    // 12. Password Resets: server-managed only
+    match /password_resets/{resetId} {
+      allow read, write: if false;
+    }
+
+    // 13. Audit Logs: admin read only, immutable
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Connection check path
+    match /test/{docId} {
+      allow read: if false;
+    }
+  }
+}
